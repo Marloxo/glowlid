@@ -7,15 +7,15 @@ import os
 // Holds Full Disk Access. Its only inputs are the four notification names below.
 final class Helper: NSObject, NSApplicationDelegate {
     private let log = Logger(subsystem: "dev.glowlid", category: "helper")
-    private let store = UserDefaults(suiteName: group)!
+    private var state: [String: Bool] = [:]  // "logoOn", "touchOn": touched only on `queue`
     // Commands, reads and publishes all run here, so a stale read never overwrites a newer state.
     private let queue = DispatchQueue(label: "dev.glowlid.helper")
     private var timers: [DispatchSourceTimer] = []
     private let commands: [String: (key: String, on: Bool)] = [
-        "\(group).logo.on": ("logoOn", true),
-        "\(group).logo.off": ("logoOn", false),
-        "\(group).touch.on": ("touchOn", true),
-        "\(group).touch.off": ("touchOn", false),
+        "dev.glowlid.logo.on": ("logoOn", true),
+        "dev.glowlid.logo.off": ("logoOn", false),
+        "dev.glowlid.touch.on": ("touchOn", true),
+        "dev.glowlid.touch.off": ("touchOn", false),
     ]
 
     func applicationDidFinishLaunching(_ note: Notification) {
@@ -24,6 +24,9 @@ final class Helper: NSObject, NSApplicationDelegate {
                 self, selector: #selector(command(_:)), name: Notification.Name(name),
                 object: nil, suspensionBehavior: .deliverImmediately)
         }
+        DistributedNotificationCenter.default().addObserver(
+            self, selector: #selector(announceRequest), name: Notification.Name("dev.glowlid.state.request"),
+            object: nil, suspensionBehavior: .deliverImmediately)
         do { try SMAppService.mainApp.register() } catch { log.error("login item: \(error, privacy: .public)") }
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert]) { _, _ in }
         every(5) { [unowned self] in publish("touchOn", readTouch()) }
@@ -49,16 +52,28 @@ final class Helper: NSObject, NSApplicationDelegate {
             } else {
                 publish("logoOn", logo(wanted.on ? "on" : "off"))
             }
-            store.set(store.integer(forKey: "gen") + 1, forKey: "gen")
+            announce()
             ControlCenter.shared.reloadAllControls()
         }
     }
 
+    @objc private func announceRequest(_ note: Notification) { queue.async { [self] in announce() } }
+
+    // The sandboxed controls read the state from the notification name: dev.glowlid.state.<logo><touch>,
+    // each 1 (on), 0 (off) or x (unknown). No app group, so the app needs no signing team.
+    private func announce() {
+        func digit(_ key: String) -> String { state[key].map { $0 ? "1" : "0" } ?? "x" }
+        DistributedNotificationCenter.default().postNotificationName(
+            Notification.Name("dev.glowlid.state.\(digit("logoOn"))\(digit("touchOn"))"),
+            object: nil, userInfo: nil, deliverImmediately: true)
+    }
+
     // nil means the read failed: keep the last known value.
     private func publish(_ key: String, _ value: Bool?) {
-        guard let value, store.object(forKey: key) as? Bool != value else { return }
-        store.set(value, forKey: key)
+        guard let value, state[key] != value else { return }
+        state[key] = value
         log.notice("\(key, privacy: .public) = \(value)")
+        announce()
         ControlCenter.shared.reloadAllControls()
     }
 

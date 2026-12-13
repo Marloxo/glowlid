@@ -26,7 +26,7 @@ There is no window and no menu bar icon. A small helper starts at login and does
 ## Requirements
 
 - A touchscreen MacBook Pro on macOS 26 or later (built for 26, tested only on macOS 27.2 on one Mac)
-- Xcode 27 with a free Apple Account signed in (Xcode > Settings > Accounts). No paid developer account.
+- To build from source: Xcode 27. No Apple Account or developer account is needed.
 
 ## Install
 
@@ -41,7 +41,7 @@ If Homebrew says the tap is untrusted, run `brew trust marloxo/tap` first.
 ### Download
 
 1. Download [Glowlid.dmg](https://github.com/Marloxo/glowlid/releases/latest/download/Glowlid.dmg), open it and drag **Glowlid** to **Applications**.
-2. Clear the macOS block once (the app is signed with a free Apple Development certificate, not notarized):
+2. Clear the macOS block once (the app is ad-hoc signed, not notarized):
    `xattr -dr com.apple.quarantine /Applications/Glowlid.app`
 3. Open Glowlid once. It then starts by itself at every login.
 
@@ -50,7 +50,7 @@ If Homebrew says the tap is untrusted, run `brew trust marloxo/tap` first.
 ```
 git clone https://github.com/Marloxo/glowlid.git
 cd glowlid
-./install.sh                # builds with your own free Apple Account (Xcode signed in)
+./install.sh                # builds and installs, no Apple Account needed
 ```
 
 ### Then, once, by hand (macOS lets nothing else grant these)
@@ -78,7 +78,7 @@ under System Settings > Privacy & Security > Full Disk Access, then `open -a Glo
 **The panel still shows the old state after I changed a setting elsewhere.** Control Center redraws an open
 panel only when you tap a toggle in it. Close and reopen the panel to see the current state.
 
-**macOS says the app is damaged or from an unidentified developer.** It is signed with a free certificate, not
+**macOS says the app is damaged or from an unidentified developer.** It is ad-hoc signed, not
 notarized. Run `xattr -dr com.apple.quarantine /Applications/Glowlid.app` once.
 
 **Why not the Mac App Store, or `brew install glowlid` without the tap?** Both need a notarized, Developer-ID
@@ -90,8 +90,9 @@ which the App Store sandbox does not allow.
 ## How it works
 
 Control Center runs the buttons inside a sandboxed extension that cannot change system settings. A
-tap posts a notification to the helper app, which makes the change and publishes the real state
-back through an app group, so a failed change shows as a failed tap and never as a false state. The
+tap posts a notification to the helper app, which makes the change and answers with another notification
+that carries the real state in its name (`dev.glowlid.state.<logo><touch>`, each 1, 0 or x). A failed change
+times out and shows as a failed tap, never as a false state. There is no app group, so no signing team is needed. The
 two settings:
 
 - Touch: the private `UASidecarTouchDisableManager` class (the setting behind Ignore Touch Gestures).
@@ -108,7 +109,7 @@ Read this before using `--with-logo`.
   `/usr/local/sbin` is root-only writable first.
 - Any process running as you can post the four notifications and flip these two settings. That is
   the accepted risk; they change only the touch input and the logo light.
-- The app is signed with **your own** free certificate. Nothing is sent anywhere.
+- The app is ad-hoc signed: no certificate, name or email is in it. Nothing is sent anywhere.
 
 ## Limits
 
@@ -116,8 +117,8 @@ Read this before using `--with-logo`.
   notification says why. [Open an issue](https://github.com/Marloxo/glowlid/issues) with your macOS version.
 - Not notarized and not on the Mac App Store: it needs Full Disk Access, a private API and a root
   script, which the App Store sandbox does not allow.
-- The free Apple certificate expires. If Glowlid stops launching, run `./install.sh` again.
-- The download is signed with the maintainer's free certificate. It has been tested on one Mac only; if the toggles do not move on yours, build from source.
+- Full Disk Access is tied to the exact build. After an update or a rebuild, macOS asks again: remove Glowlid from the Full Disk Access list and add it back.
+- Tested on one Mac only. If the toggles do not move on yours, [open an issue](https://github.com/Marloxo/glowlid/issues).
 
 ## Development
 

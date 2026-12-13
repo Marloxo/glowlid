@@ -1,8 +1,7 @@
 #!/bin/bash
-# Builds and installs /Applications/Glowlid.app. Needs Xcode and a free Apple Account signed into it.
+# Builds and installs /Applications/Glowlid.app. Needs Xcode (no Apple Account).
 #   ./install.sh               touchscreen toggle only
 #   ./install.sh --with-logo   also the lid-logo toggle: installs a root script and a sudoers rule
-# TEAM_ID=<your team id> overrides the team read from your Apple Development certificate.
 # By hand after install: System Settings > Privacy & Security > Full Disk Access > add Glowlid;
 # Control Center > Edit Controls > add Lid Logo and Touchscreen.
 set -euo pipefail
