@@ -16,4 +16,7 @@ for bad in get-task-allow disable-library-validation allow-dyld-environment-vari
 done
 info=$(codesign -dv "$app" 2>&1)
 [[ $info == *'(adhoc,runtime)'* || $info == *'runtime'* ]] || { echo "refused: no hardened runtime" >&2; exit 1; }
+# xcodebuild registers the build with Control Center; unregister so the installed copy is the only one.
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -u "$app" || true
+pluginkit -r "$app/Contents/PlugIns/GlowlidControls.appex" 2>/dev/null || true
 echo "$app"
