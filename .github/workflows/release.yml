@@ -16,3 +16,6 @@ jobs:
         run: |
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes
           gh release upload "$GITHUB_REF_NAME" dist/Glowlid.dmg --clobber
+          line="SHA-256 of \`Glowlid.dmg\`: \`$(shasum -a 256 dist/Glowlid.dmg | cut -d' ' -f1)\`"
+          body=$(gh release view "$GITHUB_REF_NAME" --json body --jq .body | grep -v '^SHA-256 of ' || true)
+          gh release edit "$GITHUB_REF_NAME" --notes "$body"$'\n\n'"$line"

@@ -39,9 +39,10 @@ brew install --cask marloxo/tap/glowlid
 ### Download
 
 1. Download [Glowlid.dmg](https://github.com/Marloxo/glowlid/releases/latest/download/Glowlid.dmg), open it and drag **Glowlid** to **Applications**.
-2. Clear the macOS block once (the app is ad-hoc signed, not notarized):
+2. Optional: check the download with `shasum -a 256 Glowlid.dmg`; the hash is at the end of the release notes.
+3. Clear the macOS block once (the app is ad-hoc signed, not notarized):
    `xattr -dr com.apple.quarantine /Applications/Glowlid.app`
-3. Open Glowlid once. It then starts by itself at every login.
+4. Open Glowlid once. It then starts by itself at every login.
 
 ### Build from source
 
