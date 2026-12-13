@@ -124,9 +124,8 @@ Read this before using `--with-logo`.
 
 ```
 ./test.sh                               # the logo script against a stub, no root
-./release.sh                            # maintainer: dist/Glowlid.dmg, signed with your own team
-xcodebuild -project Glowlid/Glowlid.xcodeproj -scheme Glowlid -configuration Release \
-  CODE_SIGNING_ALLOWED=NO TEAM_ID=XXXXXXXXXX build
+./release.sh                            # maintainer: dist/Glowlid.dmg, ad-hoc signed
+./build.sh                              # ad-hoc signed build, prints the .app path
 log show --last 5m --predicate 'subsystem == "dev.glowlid"'
 ```
 
