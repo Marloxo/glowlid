@@ -28,7 +28,6 @@ final class Helper: NSObject, NSApplicationDelegate {
             self, selector: #selector(announceRequest), name: Notification.Name("dev.glowlid.state.request"),
             object: nil, suspensionBehavior: .deliverImmediately)
         do { try SMAppService.mainApp.register() } catch { log.error("login item: \(error, privacy: .public)") }
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert]) { _, _ in }
         every(5) { [unowned self] in publish("touchOn", readTouch()) }
         every(60) { [unowned self] in publish("logoOn", logo("status")) }
         log.notice("started")
@@ -134,6 +133,10 @@ final class Helper: NSObject, NSApplicationDelegate {
         let content = UNMutableNotificationContent()
         content.title = "Touchscreen toggle failed"
         content.body = message
-        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "touch", content: content, trigger: nil))
+        // Asked for on the first failure only, so a working install never shows a permission prompt.
+        let center = UNUserNotificationCenter.current()
+        center.requestAuthorization(options: [.alert]) { granted, _ in
+            if granted { center.add(UNNotificationRequest(identifier: "touch", content: content, trigger: nil)) }
+        }
     }
 }
