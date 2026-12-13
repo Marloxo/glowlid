@@ -30,18 +30,38 @@ There is no window and no menu bar icon. A small helper starts at login and does
 
 ## Install
 
+### Homebrew
+
+```
+brew install --cask marloxo/tap/glowlid
+```
+
+### Download
+
+1. Download [Glowlid.dmg](https://github.com/Marloxo/glowlid/releases/latest/download/Glowlid.dmg), open it and drag **Glowlid** to **Applications**.
+2. Clear the macOS block once (the app is signed with a free Apple Development certificate, not notarized):
+   `xattr -dr com.apple.quarantine /Applications/Glowlid.app`
+3. Open Glowlid once. It then starts by itself at every login.
+
+### Build from source
+
 ```
 git clone https://github.com/Marloxo/glowlid.git
 cd glowlid
-./install.sh            # touchscreen toggle only
-./install.sh --with-logo   # also the lid logo toggle (installs a root script, see Security)
+./install.sh                # builds with your own free Apple Account (Xcode signed in)
 ```
 
-Then, once, by hand (macOS lets nothing else grant these):
+### Then, once, by hand (macOS lets nothing else grant these)
 
 1. **System Settings > Privacy & Security > Full Disk Access:** add and enable **Glowlid**.
    macOS refuses to change the touch setting from a background app without it.
-2. **Control Center > Edit Controls:** add **Touchscreen** and **Lid Logo**.
+2. **Control Center > Edit Controls:** add **Touchscreen** (and **Lid Logo**, below).
+
+### Lid Logo (optional, needs root)
+
+The logo setting needs root, so it is opt-in. From a clone of this repo, run `./enable-logo.sh` (or
+`./install.sh --with-logo` when building from source). It installs one root script and a sudoers rule,
+see Security. Without it, the Lid Logo toggle fails on tap and the Touchscreen toggle is unaffected.
 
 Remove everything with `./uninstall.sh`.
 
@@ -75,12 +95,13 @@ Read this before using `--with-logo`.
 - Not notarized and not on the Mac App Store: it needs Full Disk Access, a private API and a root
   script, which the App Store sandbox does not allow.
 - The free Apple certificate expires. If Glowlid stops launching, run `./install.sh` again.
-- No prebuilt download yet. Others' Macs have not tested that a signed copy works across Macs.
+- The download is signed with the maintainer's free certificate. It has been tested on one Mac only; if the toggles do not move on yours, build from source.
 
 ## Development
 
 ```
 ./test.sh                               # the logo script against a stub, no root
+./release.sh                            # maintainer: dist/Glowlid.dmg, signed with your own team
 xcodebuild -project Glowlid/Glowlid.xcodeproj -scheme Glowlid -configuration Release \
   CODE_SIGNING_ALLOWED=NO TEAM_ID=XXXXXXXXXX build
 log show --last 5m --predicate 'subsystem == "dev.glowlid"'
