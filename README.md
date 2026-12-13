@@ -12,7 +12,7 @@
 
 </div>
 
-<p align="center"><img src="docs/controls.png" width="360" alt="The Lid Logo toggle on (lit) and the Touchscreen toggle off in Control Center"></p>
+<p align="center"><img src="docs/demo.gif" width="380" alt="Tapping the Lid Logo and Touchscreen toggles in Control Center: each goes off and back on"></p>
 
 Glowlid adds two toggles to Control Center that show their state like Wi-Fi does:
 
