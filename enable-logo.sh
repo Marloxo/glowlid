@@ -3,6 +3,8 @@
 # for exactly its three commands (on, off, status), no wildcard. Needs sudo. Run it from a clone of this repo.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
+# The sudoers rule is for the user running this, so run it as yourself: it calls sudo when it needs to.
+[ "$(id -u)" -ne 0 ] || { echo "refused: run as your own user, not root" >&2; exit 1; }
 # Root runs a file in this path through sudoers: no part of it may be writable by anyone else.
 for d in /usr /usr/local /usr/local/sbin; do
   [ ! -e $d ] || [[ $(/usr/bin/stat -f '%Su %Sp' $d) =~ ^root\ d...[r-]-[x-][r-]-[x-] ]] || { echo "refused: $d is not root-only writable" >&2; exit 1; }

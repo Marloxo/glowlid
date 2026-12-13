@@ -7,7 +7,7 @@
 **Two real on/off buttons in Control Center for a touchscreen MacBook Pro: the lid logo light and the touchscreen.**
 
 [![Build](https://github.com/Marloxo/glowlid/actions/workflows/build.yml/badge.svg)](https://github.com/Marloxo/glowlid/actions/workflows/build.yml)
-![macOS 27+](https://img.shields.io/badge/macOS-27%2B-black?logo=apple)
+![macOS 26+](https://img.shields.io/badge/macOS-26%2B-black?logo=apple)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 </div>
@@ -25,7 +25,7 @@ There is no window and no menu bar icon. A small helper starts at login and does
 
 ## Requirements
 
-- A touchscreen MacBook Pro on macOS 27 or later (tested on macOS 27.2 on one Mac)
+- A touchscreen MacBook Pro on macOS 26 or later (built for 26, tested only on macOS 27.2 on one Mac)
 - Xcode 27 with a free Apple Account signed in (Xcode > Settings > Accounts). No paid developer account.
 
 ## Install
@@ -35,6 +35,8 @@ There is no window and no menu bar icon. A small helper starts at login and does
 ```
 brew install --cask marloxo/tap/glowlid
 ```
+
+If Homebrew says the tap is untrusted, run `brew trust marloxo/tap` first.
 
 ### Download
 
@@ -64,6 +66,26 @@ The logo setting needs root, so it is opt-in. From a clone of this repo, run `./
 see Security. Without it, the Lid Logo toggle fails on tap and the Touchscreen toggle is unaffected.
 
 Remove everything with `./uninstall.sh`.
+
+## FAQ
+
+**The toggle does nothing when I tap it.** Full Disk Access is missing, or the helper is not running. Add Glowlid
+under System Settings > Privacy & Security > Full Disk Access, then `open -a Glowlid`. The log says which:
+`log show --last 5m --predicate 'subsystem == "dev.glowlid"'`.
+
+**Lid Logo fails but Touchscreen works.** The logo needs the root script, see "Lid Logo (optional, needs root)".
+
+**The panel still shows the old state after I changed a setting elsewhere.** Control Center redraws an open
+panel only when you tap a toggle in it. Close and reopen the panel to see the current state.
+
+**macOS says the app is damaged or from an unidentified developer.** It is signed with a free certificate, not
+notarized. Run `xattr -dr com.apple.quarantine /Applications/Glowlid.app` once.
+
+**Why not the Mac App Store, or `brew install glowlid` without the tap?** Both need a notarized, Developer-ID
+signed app, which needs the paid Apple Developer Program. Glowlid also needs a private API and Full Disk Access,
+which the App Store sandbox does not allow.
+
+**Does it phone home?** No. There is no network code.
 
 ## How it works
 
