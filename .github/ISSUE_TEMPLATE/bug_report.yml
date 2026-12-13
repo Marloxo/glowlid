@@ -1,0 +1,23 @@
+name: Bug report
+description: A toggle fails or shows the wrong state
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you tapped, what you expected, and what you saw.
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Mac model and macOS version
+      placeholder: MacBook Pro, macOS 27.2
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: "Output of: log show --last 5m --predicate 'subsystem == \"dev.glowlid\"'"

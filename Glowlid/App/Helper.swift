@@ -1,0 +1,124 @@
+import AppKit
+import ServiceManagement
+import UserNotifications
+import WidgetKit
+import os
+
+// Holds Full Disk Access. Its only inputs are the four notification names below.
+final class Helper: NSObject, NSApplicationDelegate {
+    private let log = Logger(subsystem: "dev.glowlid", category: "helper")
+    private let store = UserDefaults(suiteName: group)!
+    // Commands, reads and publishes all run here, so a stale read never overwrites a newer state.
+    private let queue = DispatchQueue(label: "dev.glowlid.helper")
+    private var timers: [DispatchSourceTimer] = []
+    private let commands: [String: (key: String, on: Bool)] = [
+        "\(group).logo.on": ("logoOn", true),
+        "\(group).logo.off": ("logoOn", false),
+        "\(group).touch.on": ("touchOn", true),
+        "\(group).touch.off": ("touchOn", false),
+    ]
+
+    func applicationDidFinishLaunching(_ note: Notification) {
+        for name in commands.keys {
+            DistributedNotificationCenter.default().addObserver(
+                self, selector: #selector(command(_:)), name: Notification.Name(name),
+                object: nil, suspensionBehavior: .deliverImmediately)
+        }
+        do { try SMAppService.mainApp.register() } catch { log.error("login item: \(error, privacy: .public)") }
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert]) { _, _ in }
+        every(5) { [unowned self] in publish("touchOn", readTouch()) }
+        every(60) { [unowned self] in publish("logoOn", logo("status")) }
+        log.notice("started")
+    }
+
+    private func every(_ seconds: Int, _ work: @escaping () -> Void) {
+        let timer = DispatchSource.makeTimerSource(queue: queue)
+        timer.schedule(deadline: .now(), repeating: .seconds(seconds))
+        timer.setEventHandler(handler: work)
+        timer.resume()
+        timers.append(timer)
+    }
+
+    @objc private func command(_ note: Notification) {
+        guard let wanted = commands[note.name.rawValue] else { return }
+        queue.async { [self] in
+            log.notice("command \(note.name.rawValue, privacy: .public)")
+            if wanted.key == "touchOn" {
+                setTouch(on: wanted.on)
+                publish("touchOn", readTouch())
+            } else {
+                publish("logoOn", logo(wanted.on ? "on" : "off"))
+            }
+            store.set(store.integer(forKey: "gen") + 1, forKey: "gen")
+            ControlCenter.shared.reloadAllControls()
+        }
+    }
+
+    // nil means the read failed: keep the last known value.
+    private func publish(_ key: String, _ value: Bool?) {
+        guard let value, store.object(forKey: key) as? Bool != value else { return }
+        store.set(value, forKey: key)
+        log.notice("\(key, privacy: .public) = \(value)")
+        ControlCenter.shared.reloadAllControls()
+    }
+
+    // On means the screen accepts touch. Read through a child process: after a refused write
+    // this process's own preference cache still shows the new value.
+    private func readTouch() -> Bool? {
+        let r = run("/usr/bin/defaults", ["read", "com.apple.universalaccess", "SidecarTouchInputDisabled"])
+        switch (r.status, r.out) {
+        case (0, "0"): return true
+        case (0, "1"): return false
+        case (1, let out) where out.contains("does not exist"): return true  // never written: macOS default
+        default:
+            log.error("touch read failed: status \(r.status)")
+            return nil
+        }
+    }
+
+    // Private API: a macOS update can break it.
+    private func setTouch(on: Bool) {
+        let selector = NSSelectorFromString("setSidecarTouchInputDisabled:")
+        guard Bundle(path: "/System/Library/PrivateFrameworks/UniversalAccess.framework")?.load() == true,
+              let type = NSClassFromString("UASidecarTouchDisableManager") as? NSObject.Type,
+              type.instancesRespond(to: selector)
+        else { return fail("This macOS version no longer has the touch setting API.") }
+        type.init().setValue(!on, forKey: "sidecarTouchInputDisabled")
+        Thread.sleep(forTimeInterval: 0.5)
+        if let now = readTouch(), now != on {
+            fail("Give Glowlid Full Disk Access in System Settings > Privacy & Security.")
+        }
+    }
+
+    private func logo(_ verb: String) -> Bool? {
+        let r = run("/usr/bin/sudo", ["-n", "/usr/local/sbin/glowlid-logo", verb])
+        switch (r.status, r.out) {
+        case (0, "on"): return true
+        case (0, "off"): return false
+        default:
+            log.error("logo \(verb, privacy: .public) failed: status \(r.status)")
+            return nil
+        }
+    }
+
+    private func run(_ path: String, _ arguments: [String]) -> (status: Int32, out: String) {
+        let process = Process()
+        let pipe = Pipe()
+        process.executableURL = URL(fileURLWithPath: path)
+        process.arguments = arguments
+        process.standardOutput = pipe
+        process.standardError = pipe
+        do { try process.run() } catch { return (-1, "") }
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        return (process.terminationStatus, String(decoding: data, as: UTF8.self).trimmingCharacters(in: .newlines))
+    }
+
+    private func fail(_ message: String) {
+        log.error("\(message, privacy: .public)")
+        let content = UNMutableNotificationContent()
+        content.title = "Touchscreen toggle failed"
+        content.body = message
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "touch", content: content, trigger: nil))
+    }
+}

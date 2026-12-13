@@ -1,0 +1,13 @@
+name: Build
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash test.sh
+      - run: bash -n install.sh && bash -n uninstall.sh
+      - run: xcodebuild -quiet -project Glowlid/Glowlid.xcodeproj -scheme Glowlid -configuration Release CODE_SIGNING_ALLOWED=NO TEAM_ID=ABCDE12345 build

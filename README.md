@@ -1,0 +1,91 @@
+<div align="center">
+
+<img src="docs/icon.png" width="128" alt="Glowlid icon">
+
+# Glowlid
+
+**Two real on/off buttons in Control Center for a touchscreen MacBook Pro: the lid logo light and the touchscreen.**
+
+[![Build](https://github.com/Marloxo/glowlid/actions/workflows/build.yml/badge.svg)](https://github.com/Marloxo/glowlid/actions/workflows/build.yml)
+![macOS 27+](https://img.shields.io/badge/macOS-27%2B-black?logo=apple)
+[![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+</div>
+
+Glowlid adds two toggles to Control Center that show their state like Wi-Fi does:
+
+- **Touchscreen:** turn touch input off for cleaning, or when you only want the keyboard and trackpad.
+  Uses Ignore Touch Gestures, so System Settings and Glowlid always agree (changes show within 5 s).
+- **Lid Logo:** turn the lit logo on the lid off and on, through the setting Apple documents in
+  [support article 149248](https://support.apple.com/en-us/149248). Optional, see below.
+
+There is no window and no menu bar icon. A small helper starts at login and does the work.
+
+## Requirements
+
+- A touchscreen MacBook Pro on macOS 27 or later (tested on macOS 27.2 on one Mac)
+- Xcode 27 with a free Apple Account signed in (Xcode > Settings > Accounts). No paid developer account.
+
+## Install
+
+```
+git clone https://github.com/Marloxo/glowlid.git
+cd glowlid
+./install.sh            # touchscreen toggle only
+./install.sh --with-logo   # also the lid logo toggle (installs a root script, see Security)
+```
+
+Then, once, by hand (macOS lets nothing else grant these):
+
+1. **System Settings > Privacy & Security > Full Disk Access:** add and enable **Glowlid**.
+   macOS refuses to change the touch setting from a background app without it.
+2. **Control Center > Edit Controls:** add **Touchscreen** and **Lid Logo**.
+
+Remove everything with `./uninstall.sh`.
+
+## How it works
+
+Control Center runs the buttons inside a sandboxed extension that cannot change system settings. A
+tap posts a notification to the helper app, which makes the change and publishes the real state
+back through an app group, so a failed change shows as a failed tap and never as a false state. The
+two settings:
+
+- Touch: the private `UASidecarTouchDisableManager` class (the setting behind Ignore Touch Gestures).
+- Logo: `defaults write com.apple.CoreBrightness LEBacklightMode`, which needs root.
+
+## Security
+
+Read this before using `--with-logo`.
+
+- The helper holds Full Disk Access, so the build refuses `get-task-allow`, library-validation and
+  JIT entitlements and requires the hardened runtime, and the app is installed root-owned.
+- `--with-logo` installs `/usr/local/sbin/glowlid-logo` and a sudoers rule for exactly three
+  commands, `glowlid-logo on`, `off` and `status`, with no wildcard. `install.sh` checks that
+  `/usr/local/sbin` is root-only writable first.
+- Any process running as you can post the four notifications and flip these two settings. That is
+  the accepted risk; they change only the touch input and the logo light.
+- The app is signed with **your own** free certificate. Nothing is sent anywhere.
+
+## Limits
+
+- Touch uses a private Apple class, so a macOS update can break it. The tap then fails visibly and a
+  notification says why. [Open an issue](https://github.com/Marloxo/glowlid/issues) with your macOS version.
+- Not notarized and not on the Mac App Store: it needs Full Disk Access, a private API and a root
+  script, which the App Store sandbox does not allow.
+- The free Apple certificate expires. If Glowlid stops launching, run `./install.sh` again.
+- No prebuilt download yet. Others' Macs have not tested that a signed copy works across Macs.
+
+## Development
+
+```
+./test.sh                               # the logo script against a stub, no root
+xcodebuild -project Glowlid/Glowlid.xcodeproj -scheme Glowlid -configuration Release \
+  CODE_SIGNING_ALLOWED=NO TEAM_ID=XXXXXXXXXX build
+log show --last 5m --predicate 'subsystem == "dev.glowlid"'
+```
+
+Glowlid is not affiliated with or endorsed by Apple. MacBook Pro is a trademark of Apple Inc.
+
+## License
+
+[MIT](LICENSE)
