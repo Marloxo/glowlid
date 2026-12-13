@@ -12,6 +12,8 @@
 
 </div>
 
+<p align="center"><img src="docs/controls.png" width="360" alt="The Lid Logo toggle on (lit) and the Touchscreen toggle off in Control Center"></p>
+
 Glowlid adds two toggles to Control Center that show their state like Wi-Fi does:
 
 - **Touchscreen:** turn touch input off for cleaning, or when you only want the keyboard and trackpad.
