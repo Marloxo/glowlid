@@ -36,8 +36,6 @@ There is no window and no menu bar icon. A small helper starts at login and does
 brew install --cask marloxo/tap/glowlid
 ```
 
-If Homebrew says the tap is untrusted, run `brew trust marloxo/tap` first.
-
 ### Download
 
 1. Download [Glowlid.dmg](https://github.com/Marloxo/glowlid/releases/latest/download/Glowlid.dmg), open it and drag **Glowlid** to **Applications**.
