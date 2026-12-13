@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0
+
+- Releases are signed with a self-made certificate (`CN=Glowlid`, no name or email). Full Disk Access now survives updates. This update needs one last re-add of Glowlid in Full Disk Access.
+- Releases are built and signed on the maintainer's Mac, not in CI, so the signing key never leaves it.
+
 ## 1.0.1
 
 - Notification permission is asked for only after a toggle fails, not at every launch.

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Maintainer only: packs dist/Glowlid.dmg (the app and an Applications shortcut), ad-hoc signed, same as CI.
+# Maintainer only: packs dist/Glowlid.dmg (the app and an Applications shortcut). With GLOWLID_SIGN_IDENTITY and GLOWLID_SIGN_KEYCHAIN set it signs with the "Glowlid" certificate, else ad-hoc.
 # The file name has no version, so releases/latest/download/Glowlid.dmg always gets the newest one.
 set -euo pipefail
 cd "$(dirname "$0")"

@@ -40,7 +40,7 @@ brew install --cask marloxo/tap/glowlid
 
 1. Download [Glowlid.dmg](https://github.com/Marloxo/glowlid/releases/latest/download/Glowlid.dmg), open it and drag **Glowlid** to **Applications**.
 2. Optional: check the download with `shasum -a 256 Glowlid.dmg`; the hash is at the end of the release notes.
-3. Clear the macOS block once (the app is ad-hoc signed, not notarized):
+3. Clear the macOS block once (the app is signed with a self-made "Glowlid" certificate, not notarized):
    `xattr -dr com.apple.quarantine /Applications/Glowlid.app`
 4. Open Glowlid once. It then starts by itself at every login.
 
@@ -77,7 +77,7 @@ under System Settings > Privacy & Security > Full Disk Access, then `open -a Glo
 **The panel still shows the old state after I changed a setting elsewhere.** Control Center redraws an open
 panel only when you tap a toggle in it. Close and reopen the panel to see the current state.
 
-**macOS says the app is damaged or from an unidentified developer.** It is ad-hoc signed, not
+**macOS says the app is damaged or from an unidentified developer.** It is signed with a self-made certificate, not
 notarized. Run `xattr -dr com.apple.quarantine /Applications/Glowlid.app` once.
 
 **Why not the Mac App Store, or `brew install glowlid` without the tap?** Both need a notarized, Developer-ID
@@ -108,7 +108,7 @@ Read this before using `--with-logo`.
   `/usr/local/sbin` is root-only writable first.
 - Any process running as you can post the four notifications and flip these two settings. That is
   the accepted risk; they change only the touch input and the logo light.
-- The app is ad-hoc signed: no certificate, name or email is in it. Nothing is sent anywhere.
+- Releases are signed with a self-made certificate whose only field is `CN=Glowlid`: no name or email is in it. Source builds are ad-hoc signed. Nothing is sent anywhere.
 
 ## Limits
 
@@ -116,15 +116,15 @@ Read this before using `--with-logo`.
   notification says why. [Open an issue](https://github.com/Marloxo/glowlid/issues) with your macOS version.
 - Not notarized and not on the Mac App Store: it needs Full Disk Access, a private API and a root
   script, which the App Store sandbox does not allow.
-- Full Disk Access is tied to the exact build. After an update or a rebuild, macOS asks again: remove Glowlid from the Full Disk Access list and add it back.
+- Full Disk Access follows the signing certificate. Release updates keep it. A source build is ad-hoc signed, so after a rebuild remove Glowlid from the Full Disk Access list and add it back.
 - Tested on one Mac only. If the toggles do not move on yours, [open an issue](https://github.com/Marloxo/glowlid/issues).
 
 ## Development
 
 ```
 ./test.sh                               # the logo script against a stub, no root
-./release.sh                            # maintainer: dist/Glowlid.dmg, ad-hoc signed
-./build.sh                              # ad-hoc signed build, prints the .app path
+./release.sh                            # maintainer: dist/Glowlid.dmg, signed if GLOWLID_SIGN_IDENTITY is set
+./build.sh                              # build (ad-hoc unless GLOWLID_SIGN_IDENTITY is set), prints the .app path
 log show --last 5m --predicate 'subsystem == "dev.glowlid"'
 ```
 
