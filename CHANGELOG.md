@@ -3,5 +3,6 @@
 ## 1.0.0
 
 - Touchscreen and Lid Logo toggles in Control Center with a real on/off state.
-- Builds with your own free Apple Account; no IDs to edit.
+- Ad-hoc signed: no certificate, name or email in the app, and no Apple Account needed to build.
+- Download (DMG) and Homebrew cask (`marloxo/tap/glowlid`).
 - The lid logo toggle is opt-in (`./install.sh --with-logo`).
