@@ -4,10 +4,10 @@ import UserNotifications
 import WidgetKit
 import os
 
-// Holds Full Disk Access. Its only inputs are the four notification names below.
+// Holds Full Disk Access. Its only inputs are the six notification names below.
 final class Helper: NSObject, NSApplicationDelegate {
     private let log = Logger(subsystem: "dev.glowlid", category: "helper")
-    private var state: [String: Bool] = [:]  // "logoOn", "touchOn": touched only on `queue`
+    private var state: [String: Bool] = [:]  // "logoOn", "touchOn", "smoothOn": touched only on `queue`
     // Commands, reads and publishes all run here, so a stale read never overwrites a newer state.
     private let queue = DispatchQueue(label: "dev.glowlid.helper")
     private var timers: [DispatchSourceTimer] = []
@@ -16,6 +16,8 @@ final class Helper: NSObject, NSApplicationDelegate {
         "dev.glowlid.logo.off": ("logoOn", false),
         "dev.glowlid.touch.on": ("touchOn", true),
         "dev.glowlid.touch.off": ("touchOn", false),
+        "dev.glowlid.smooth.on": ("smoothOn", true),
+        "dev.glowlid.smooth.off": ("smoothOn", false),
     ]
 
     func applicationDidFinishLaunching(_ note: Notification) {
@@ -29,6 +31,7 @@ final class Helper: NSObject, NSApplicationDelegate {
             object: nil, suspensionBehavior: .deliverImmediately)
         do { try SMAppService.mainApp.register() } catch { log.error("login item: \(error, privacy: .public)") }
         every(5) { [unowned self] in publish("touchOn", readTouch()) }
+        every(5) { [unowned self] in publish("smoothOn", readSmooth()) }
         every(60) { [unowned self] in publish("logoOn", logo("status")) }
         log.notice("started")
     }
@@ -48,6 +51,9 @@ final class Helper: NSObject, NSApplicationDelegate {
             if wanted.key == "touchOn" {
                 setTouch(on: wanted.on)
                 publish("touchOn", readTouch())
+            } else if wanted.key == "smoothOn" {
+                setSmooth(on: wanted.on)
+                publish("smoothOn", readSmooth())
             } else {
                 publish("logoOn", logo(wanted.on ? "on" : "off"))
             }
@@ -58,12 +64,12 @@ final class Helper: NSObject, NSApplicationDelegate {
 
     @objc private func announceRequest(_ note: Notification) { queue.async { [self] in announce() } }
 
-    // The sandboxed controls read the state from the notification name: dev.glowlid.state.<logo><touch>,
+    // The sandboxed controls read the state from the notification name: dev.glowlid.state.<logo><touch><smooth>,
     // each 1 (on), 0 (off) or x (unknown). No app group, so the app needs no signing team.
     private func announce() {
         func digit(_ key: String) -> String { state[key].map { $0 ? "1" : "0" } ?? "x" }
         DistributedNotificationCenter.default().postNotificationName(
-            Notification.Name("dev.glowlid.state.\(digit("logoOn"))\(digit("touchOn"))"),
+            Notification.Name("dev.glowlid.state.\(digit("logoOn"))\(digit("touchOn"))\(digit("smoothOn"))"),
             object: nil, userInfo: nil, deliverImmediately: true)
     }
 
@@ -88,6 +94,27 @@ final class Helper: NSObject, NSApplicationDelegate {
             log.error("touch read failed: status \(r.status)")
             return nil
         }
+    }
+
+    // Global font smoothing: on is the macOS default (key absent), off is AppleFontSmoothing = 0.
+    // Running apps pick the change up when they relaunch.
+    private func readSmooth() -> Bool? {
+        let r = run("/usr/bin/defaults", ["read", "-g", "AppleFontSmoothing"])
+        switch (r.status, r.out) {
+        case (0, "0"): return false
+        case (0, _): return true
+        case (1, let out) where out.contains("Could not find key") || out.contains("does not exist"): return true  // key absent: macOS default
+        default:
+            log.error("smooth read failed: status \(r.status)")
+            return nil
+        }
+    }
+
+    private func setSmooth(on: Bool) {
+        let r = on ? run("/usr/bin/defaults", ["delete", "-g", "AppleFontSmoothing"])
+                   : run("/usr/bin/defaults", ["write", "-g", "AppleFontSmoothing", "-int", "0"])
+        // delete exits 1 when the key is already gone, which is the wanted state
+        if r.status != 0, !(on && (r.out.contains("does not exist") || r.out.contains("Could not find"))) { log.error("smooth write failed: status \(r.status)") }
     }
 
     // Private API: a macOS update can break it.

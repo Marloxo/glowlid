@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0
+
+- New Font Smoothing toggle: global font smoothing off or on (`AppleFontSmoothing`). Running apps pick it up when they relaunch.
+
 ## 1.1.0
 
 - Releases are signed with a self-made certificate (`CN=Glowlid`, no name or email). Full Disk Access now survives updates. This update needs one last re-add of Glowlid in Full Disk Access.

@@ -4,7 +4,7 @@
 
 # Glowlid
 
-**Two real on/off buttons in Control Center for a touchscreen MacBook Pro: the lid logo light and the touchscreen.**
+**Real on/off buttons in Control Center for a touchscreen MacBook Pro: the lid logo light, the touchscreen and font smoothing.**
 
 [![Build](https://github.com/Marloxo/glowlid/actions/workflows/build.yml/badge.svg)](https://github.com/Marloxo/glowlid/actions/workflows/build.yml)
 ![macOS 26+](https://img.shields.io/badge/macOS-26%2B-black?logo=apple)
@@ -14,10 +14,12 @@
 
 <p align="center"><img src="docs/demo.gif" width="380" alt="Tapping the Lid Logo and Touchscreen toggles in Control Center: each goes off and back on"></p>
 
-Glowlid adds two toggles to Control Center that show their state like Wi-Fi does:
+Glowlid adds three toggles to Control Center that show their state like Wi-Fi does:
 
 - **Touchscreen:** turn touch input off for cleaning, or when you only want the keyboard and trackpad.
   Uses Ignore Touch Gestures, so System Settings and Glowlid always agree (changes show within 5 s).
+- **Font Smoothing:** turn global font smoothing off for thinner text, on for the macOS default
+  (`AppleFontSmoothing`). Running apps pick it up when they relaunch.
 - **Lid Logo:** turn the lit logo on the lid off and on, through the setting Apple documents in
   [support article 149248](https://support.apple.com/en-us/149248). Optional, see below.
 
@@ -56,7 +58,7 @@ cd glowlid
 
 1. **System Settings > Privacy & Security > Full Disk Access:** add and enable **Glowlid**.
    macOS refuses to change the touch setting from a background app without it.
-2. **Control Center > Edit Controls:** add **Touchscreen** (and **Lid Logo**, below).
+2. **Control Center > Edit Controls:** add **Touchscreen**, **Font Smoothing** (and **Lid Logo**, below).
 
 ### Lid Logo (optional, needs root)
 
@@ -90,7 +92,7 @@ which the App Store sandbox does not allow.
 
 Control Center runs the buttons inside a sandboxed extension that cannot change system settings. A
 tap posts a notification to the helper app, which makes the change and answers with another notification
-that carries the real state in its name (`dev.glowlid.state.<logo><touch>`, each 1, 0 or x). A failed change
+that carries the real state in its name (`dev.glowlid.state.<logo><touch><smooth>`, each 1, 0 or x). A failed change
 times out and shows as a failed tap, never as a false state. There is no app group, so no signing team is needed. The
 two settings:
 

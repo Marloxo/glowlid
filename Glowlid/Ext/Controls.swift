@@ -6,6 +6,7 @@ import WidgetKit
     var body: some Widget {
         LogoToggle()
         TouchToggle()
+        SmoothToggle()
     }
 }
 
@@ -31,7 +32,18 @@ struct TouchToggle: ControlWidget {
     }
 }
 
-enum Key: Int { case logo = 0, touch = 1 }
+struct SmoothToggle: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "dev.glowlid.smooth", provider: State(key: .smooth)) { on in
+            ControlWidgetToggle("Font Smoothing", isOn: on, action: SetSmooth()) { on in
+                Label(on ? "On" : "Off", systemImage: "textformat")
+            }
+        }
+        .displayName("Font Smoothing")
+    }
+}
+
+enum Key: Int { case logo = 0, touch = 1, smooth = 2 }
 
 struct State: ControlValueProvider {
     let key: Key
@@ -60,11 +72,20 @@ struct SetTouch: SetValueIntent {
     }
 }
 
+struct SetSmooth: SetValueIntent {
+    static let title: LocalizedStringResource = "Set Font Smoothing"
+    @Parameter(title: "On") var value: Bool
+    func perform() async throws -> some IntentResult {
+        try await send("smooth", key: .smooth, value)
+        return .result()
+    }
+}
+
 struct HelperDidNotAnswer: Error {}
 
 private let center = DistributedNotificationCenter.default()
 
-// The helper answers every request and command with dev.glowlid.state.<logo><touch>, each 1, 0 or x.
+// The helper answers every request and command with dev.glowlid.state.<logo><touch><smooth>, each 1, 0 or x.
 // Waits for the first answer in which `key` is known and `accept` agrees.
 private func waitForState(_ key: Key, within seconds: Double, accept: @escaping (Bool) -> Bool,
                           after post: () -> Void) async -> Bool? {
@@ -81,11 +102,13 @@ private func waitForState(_ key: Key, within seconds: Double, accept: @escaping 
         }
         for l in ["0", "1", "x"] {
             for t in ["0", "1", "x"] {
-                let digits = [l, t]
-                observers.append(center.addObserver(forName: Notification.Name("dev.glowlid.state.\(l)\(t)"), object: nil, queue: nil) { _ in
-                    let d = digits[key.rawValue]
-                    if d != "x", accept(d == "1") { finish(d == "1") }
-                })
+                for f in ["0", "1", "x"] {
+                    let digits = [l, t, f]
+                    observers.append(center.addObserver(forName: Notification.Name("dev.glowlid.state.\(l)\(t)\(f)"), object: nil, queue: nil) { _ in
+                        let d = digits[key.rawValue]
+                        if d != "x", accept(d == "1") { finish(d == "1") }
+                    })
+                }
             }
         }
         post()
